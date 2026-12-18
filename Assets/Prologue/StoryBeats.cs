@@ -205,6 +205,7 @@ namespace Prologue
         public override void Enter()
         {
             D.ServerReport(StoryFlag.CreatureReleased);
+            NetDoor.ServerUnlockGates();
             D.Emit(Cue.CreatureRelease, at: At(D.creatureSpawn));
         }
 

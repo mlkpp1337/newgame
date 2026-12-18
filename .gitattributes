@@ -43,6 +43,7 @@
 # Generated mesh data of this project (procedural models baked by Tools~/Cockpit and the Route editor).
 Assets/Route/RouteModels.asset filter=lfs diff=lfs merge=lfs -text
 Assets/Route/Resources/*.bytes filter=lfs diff=lfs merge=lfs -text
+Assets/Homestead/HomesteadMeshes.asset filter=lfs diff=lfs merge=lfs -text
 
 # Git LFS — audio
 *.wav filter=lfs diff=lfs merge=lfs -text

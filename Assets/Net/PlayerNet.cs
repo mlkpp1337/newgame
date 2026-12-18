@@ -5,6 +5,7 @@ using FishNet.Connection;
 using FishNet.Object;
 using FishNet.Object.Synchronizing;
 using Route;
+using UnityEngine.Rendering.Universal;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -25,6 +26,8 @@ namespace Net
         public static PlayerNet Local {get; private set;}
         public static readonly List<PlayerNet> All = new();
         public static event Action<PlayerNet> LocalChanged;
+        // Player settings (menu): mouse multiplier and vertical field of view of the local camera.
+        public static float LookSensitivity = 1, FieldOfView = 74;
 
         public InputActionAsset controls;
         // Traveller resolves Route/Night by name; this reference is what puts the shader into builds.
@@ -96,7 +99,10 @@ namespace Net
             var view = new GameObject("View");
             view.transform.SetParent(transform, false);
             View = view.AddComponent<Camera>();
-            View.fieldOfView = 74;
+            View.fieldOfView = FieldOfView;
+            var cameraData = View.GetUniversalAdditionalCameraData();
+            cameraData.renderPostProcessing = true;
+            cameraData.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
             View.nearClipPlane = .05f;
             view.AddComponent<AudioListener>();
             Cursor.lockState = CursorLockMode.Locked;
@@ -150,7 +156,7 @@ namespace Net
                 if (m.leftButton.wasPressedThisFrame && !NetSession.MenuOpen) Cursor.lockState = CursorLockMode.Locked;
                 if (Cursor.lockState == CursorLockMode.Locked)
                 {
-                    intent.Look = m.delta.ReadValue() * .105f;
+                    intent.Look = m.delta.ReadValue() * (.105f * LookSensitivity);
                     intent.Throw = m.leftButton.wasPressedThisFrame;
                     intent.Drop = m.rightButton.wasPressedThisFrame;
                     intent.Scroll = Mathf.Clamp(m.scroll.ReadValue().y / 120, -3, 3);

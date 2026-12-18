@@ -88,3 +88,25 @@ Assets/Prologue. PrologueDirector работает только на серве�
 Тест всего пролога двумя процессами (время ×15, примерно полторы минуты):
 
     & '.\Tools~\NetSmoke.ps1' -Headless -Prologue
+
+## Игра: стартовая локация и лобби
+
+Assets/Homestead и Assets/Game/UI. Билд игры — Builds/Game/BadDecisions.exe, сцена Assets/Homestead/Homestead.unity.
+
+- **Локация** целиком генерируется кодом (HomesteadBuilder, меню Game → Homestead → Rebuild Homestead): участок 56×46 м за деревянным забором с запертыми воротами, лесная дорога вдоль забора, сосновый лес вокруг, холм со смотровой вышкой и красным маяком. Дом одноэтажный, 18×12 м, на каменном фундаменте: крыльцо с гирляндой и лампой, гостиная с камином, ТВ и часами, кухня-столовая с холодильником, две спальни, ванная, подсобка с задней дверью. Во дворе фургон, мангал, стол, кулер, дрова под тентом, генератор с канистрой, сарай со светом, фонари, столб с проводом. Текстуры, меши и материалы процедурные (TextureKit, MeshKit), сторонних ассетов нет.
+- **Свет**: низкое оранжевое солнце, небо Homestead/DuskSky (оранжевый горизонт, фиолетовый зенит), фиолетово-оранжевая дымка, пост-обработка Assets/Homestead/Dusk.asset (ACES, bloom, сплит-тонинг, виньетка). Весь свет дома и сарая, лампочки и свечение окон гаснут вместе с PowerGrid.
+- **Якоря** для звука и галлюцинаций — пустые объекты под корнем Anchors (Anchor_TvScreen, Anchor_WallClock, Anchor_Window_1..8, Anchor_Forest_1..6 и т.д.).
+- **Меню** (GameMenu): имя игрока, «Создать игру» (порт UDP и список адресов этого ПК для друга), «Подключиться» (адрес и порт), настройки (чувствительность мыши, угол обзора, громкость, полный экран, хранятся в PlayerPrefs). В игре Esc — пауза со списком игроков, «Отключиться» возвращает в лобби. Tab показывает строку хоста/пинга.
+- Пролог в игре включён; -prologue off выключает его.
+
+Сборка (NetTest и игра вместе) и проверки:
+
+    & 'D:\Unity\Editors\6000.3.29f1\Editor\Unity.exe' -batchmode -projectPath $PWD -executeMethod Net.NetSetup.BuildPlayer -logFile "$PWD\Builds\NetBuild.log"
+    & '.\Tools~\GameSmoke.ps1' -Headless
+    & '.\Tools~\GameSmoke.ps1' -Lobby
+
+Превью локации без сборки плеера (кадры в Builds\Photos):
+
+    & 'D:\Unity\Editors\6000.3.29f1\Editor\Unity.exe' -batchmode -projectPath $PWD -executeMethod Homestead.HomesteadBuilder.BatchPreview -logFile "$PWD\Builds\HomesteadPreview.log"
+
+Каждый класс-компонент должен лежать в файле со своим именем: иначе Unity встраивает в сцену MonoScript, и билд падает с «level0 is corrupted». Verify сцены это проверяет.

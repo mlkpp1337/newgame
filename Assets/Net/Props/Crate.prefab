@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &1319251375938113424
+--- !u!1 &2105421666139934543
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,14 +8,14 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 7336356536625277000}
-  - component: {fileID: 1936825442803949753}
-  - component: {fileID: 7267229657737231973}
-  - component: {fileID: 6269653208610138961}
-  - component: {fileID: 4315350721473350353}
-  - component: {fileID: 6314329997644180203}
-  - component: {fileID: 4199952674424118446}
-  - component: {fileID: 6877992213590383501}
+  - component: {fileID: 6339999273320167197}
+  - component: {fileID: 3512809592504464406}
+  - component: {fileID: 4757930928541209850}
+  - component: {fileID: 4464889451271916128}
+  - component: {fileID: 3894843774252395833}
+  - component: {fileID: 7874143804493804368}
+  - component: {fileID: 7313094567013031984}
+  - component: {fileID: 8798140668571112178}
   m_Layer: 0
   m_Name: Crate
   m_TagString: Untagged
@@ -23,13 +23,13 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &7336356536625277000
+--- !u!4 &6339999273320167197
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319251375938113424}
+  m_GameObject: {fileID: 2105421666139934543}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -38,21 +38,21 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &1936825442803949753
+--- !u!33 &3512809592504464406
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319251375938113424}
+  m_GameObject: {fileID: 2105421666139934543}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
---- !u!65 &7267229657737231973
+--- !u!65 &4757930928541209850
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319251375938113424}
+  m_GameObject: {fileID: 2105421666139934543}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -67,13 +67,13 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 1, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
---- !u!23 &6269653208610138961
+--- !u!23 &4464889451271916128
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319251375938113424}
+  m_GameObject: {fileID: 2105421666139934543}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -116,13 +116,13 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!54 &4315350721473350353
+--- !u!54 &3894843774252395833
 Rigidbody:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319251375938113424}
+  m_GameObject: {fileID: 2105421666139934543}
   serializedVersion: 5
   m_Mass: 9
   m_LinearDamping: 0
@@ -143,13 +143,13 @@ Rigidbody:
   m_Interpolate: 1
   m_Constraints: 0
   m_CollisionDetection: 1
---- !u!114 &6314329997644180203
+--- !u!114 &7874143804493804368
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319251375938113424}
+  m_GameObject: {fileID: 2105421666139934543}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 26b716c41e9b56b4baafaf13a523ba2e, type: 3}
@@ -200,20 +200,20 @@ MonoBehaviour:
   _preventDespawnOnDisconnect: 1
   _defaultDespawnType: 0
   _initializedTimestamp: 0
---- !u!114 &4199952674424118446
+--- !u!114 &7313094567013031984
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319251375938113424}
+  m_GameObject: {fileID: 2105421666139934543}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a2836e36774ca1c4bbbee976e17b649c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: FishNet.Runtime::FishNet.Component.Transforming.NetworkTransform
   _componentIndexCache: 255
-  _addedNetworkObject: {fileID: 6314329997644180203}
+  _addedNetworkObject: {fileID: 7874143804493804368}
   _networkObjectCache: {fileID: 0}
   _componentConfiguration: 2
   _synchronizeParent: 0
@@ -247,19 +247,19 @@ MonoBehaviour:
     X: 0
     Y: 0
     Z: 0
---- !u!114 &6877992213590383501
+--- !u!114 &8798140668571112178
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1319251375938113424}
+  m_GameObject: {fileID: 2105421666139934543}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 79a4c583b2910ba4ca02d0e90d760d17, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Net.Grabbable
   _componentIndexCache: 255
-  _addedNetworkObject: {fileID: 6314329997644180203}
+  _addedNetworkObject: {fileID: 7874143804493804368}
   _networkObjectCache: {fileID: 0}
   label: "\u044F\u0449\u0438\u043A"

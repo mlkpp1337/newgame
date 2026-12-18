@@ -14,9 +14,15 @@ namespace Net
         public NetworkManager manager;
         public Camera lobbyCamera;
         public ushort port = 7770;
+        [Tooltip("Off when a scene brings its own menu (Game.UI.GameMenu).")]
+        public bool builtInMenu = true;
 
         public static string PlayerName = "";
         public static bool MenuOpen {get; private set;}
+        public string Status => status;
+        public string Address => address;
+        public bool Online => manager.ClientManager.Started || manager.ServerManager.Started;
+        public bool Connected => manager.ClientManager.Started && PlayerNet.Local;
 
         static GUIStyle centeredLabel, centeredBox;
         public static GUIStyle CenteredLabel => centeredLabel ??= new GUIStyle(GUI.skin.label) {alignment = TextAnchor.MiddleCenter, fontStyle = FontStyle.Bold};
@@ -78,6 +84,13 @@ namespace Net
             manager.ClientManager.StartConnection("127.0.0.1", port);
         }
 
+        public void Join(string host, ushort onPort)
+        {
+            port = onPort;
+            portText = port.ToString();
+            Join(host);
+        }
+
         public void Join(string host)
         {
             address = host.Trim();
@@ -109,6 +122,8 @@ namespace Net
             if (manager.ServerManager.Started) manager.ServerManager.StopConnection(true);
         }
 
+        void Update() => MenuOpen = !Online || Cursor.lockState != CursorLockMode.Locked;
+
         void LateUpdate()
         {
             if (lobbyCamera) lobbyCamera.enabled = !PlayerNet.Local;
@@ -116,8 +131,8 @@ namespace Net
 
         void OnGUI()
         {
-            bool online = manager.ClientManager.Started || manager.ServerManager.Started;
-            MenuOpen = !online || Cursor.lockState != CursorLockMode.Locked;
+            if (!builtInMenu) return;
+            bool online = Online;
             if (!online) {Lobby(); return;}
 
             string role = manager.IsHostStarted ? "Хост :" + port : manager.IsServerStarted ? "Сервер :" + port : "Клиент " + address;
