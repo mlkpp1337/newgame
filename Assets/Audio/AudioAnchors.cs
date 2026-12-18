@@ -11,7 +11,7 @@ namespace GameAudio
     {
         public const string Root = "Anchors";
         public const string Music = "Anchor_Music", Fireplace = "Anchor_Fireplace", Generator = "Anchor_Generator",
-            Porch = "Anchor_Porch", Road = "Anchor_Road";
+            Porch = "Anchor_Porch", Road = "Anchor_Road", TvScreen = "Anchor_TvScreen";
         public const int ForestCount = 6;
 
         static readonly Dictionary<string, Vector3> NetTestStandIns = new()
@@ -21,6 +21,7 @@ namespace GameAudio
             [Generator] = new Vector3(5, .5f, 16),
             [Porch] = new Vector3(10, 1, 12.6f),
             [Road] = new Vector3(11.5f, .5f, 19.5f),
+            [TvScreen] = new Vector3(5, 1, 3.5f),
             ["Anchor_Forest_1"] = new Vector3(-18, 1, 18),
             ["Anchor_Forest_2"] = new Vector3(0, 1, 19.5f),
             ["Anchor_Forest_3"] = new Vector3(19, 1, 4),

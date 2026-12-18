@@ -21,6 +21,9 @@ namespace GameAudio
         const float WindVolume = .28f, CricketVolume = .32f, FireVolume = .6f, GeneratorVolume = .75f, RoadVolume = .35f, RadioVolume = .55f;
         const float IndoorDuck = .3f, IndoorCutoff = 1400, OpenCutoff = 22000;
         const float SlowPitch = .7f, SlowRamp = 3, SlowHold = 20;
+        const float BirdVolume = .3f, TvVolume = .07f, RadioStaticVolume = .5f, TvStaticVolume = .3f;
+
+        enum Kind {Other, Wind, Crickets, Birds}
 
         sealed class Bed
         {
@@ -28,12 +31,15 @@ namespace GameAudio
             public AudioLowPassFilter Filter;
             public float Volume;
             public bool Outdoor, Music;
+            public Kind Kind;
         }
 
         readonly List<Bed> beds = new();
         readonly List<(Cue cue, Action<CueArgs> handler)> handlers = new();
         readonly RaycastHit[] roofHits = new RaycastHit[8];
-        Bed generator, radio;
+        Bed generator, radio, tv;
+        AudioSource radioStatic, tvStatic;
+        float tvLevel;
         List<Vector3> forests = new();
         bool bedsUp, radioKilled;
         float indoor, nextRoofCheck, roofTarget, nextCall;
@@ -113,6 +119,12 @@ namespace GameAudio
                 if (local) Resume(bed);
                 else bed.Source.Pause();
             }
+            foreach (var s in new[] {radioStatic, tvStatic})
+            {
+                if (!s) continue;
+                if (local) {if (!s.isPlaying) s.Play();}
+                else s.Pause();
+            }
         }
 
         // ---------- beds ----------
@@ -121,11 +133,17 @@ namespace GameAudio
         {
             bedsUp = true;
             forests = AudioAnchors.Forests();
-            AddBed("Wind", Synth.Wind(), null, 0, 0, WindVolume, outdoor: true);
-            foreach (var p in forests)
+            AddBed("Wind", Synth.Wind(), null, 0, 0, WindVolume, outdoor: true).Kind = Kind.Wind;
+            for (int i = 0; i < forests.Count; i++)
             {
-                var bed = AddBed("Crickets", Synth.Crickets(), p, 4, 40, CricketVolume, outdoor: true);
+                var bed = AddBed("Crickets", Synth.Crickets(), forests[i], 4, 40, CricketVolume, outdoor: true);
+                bed.Kind = Kind.Crickets;
                 bed.Source.pitch = Random.Range(.92f, 1.08f);
+                // Daytime birds in every other forest point, up in the trees.
+                if (i % 2 != 0) continue;
+                var birds = AddBed("Birds", Synth.Birds(), forests[i] + Vector3.up * 6, 4, 60, BirdVolume, outdoor: true);
+                birds.Kind = Kind.Birds;
+                birds.Source.pitch = Random.Range(.95f, 1.06f);
             }
             if (AudioAnchors.TryGet(AudioAnchors.Fireplace, out var fire)) AddBed("Fireplace", Synth.Fire(), fire, 1, 12, FireVolume);
             if (AudioAnchors.TryGet(AudioAnchors.Road, out var road)) AddBed("Road", Synth.Road(), road, 6, 70, RoadVolume, outdoor: true);
@@ -145,10 +163,30 @@ namespace GameAudio
             {
                 radio = AddBed("Radio", Synth.RadioTune(), music, 1, 15, RadioVolume, music: true);
                 radioLevel = PowerGrid.Powered ? 1 : 0;
+                radioStatic = AddInterference(radio.Source.transform, 1, 15);
+            }
+            if (AudioAnchors.TryGet(AudioAnchors.TvScreen, out var screen))
+            {
+                tv = AddBed("Tv", Synth.TvHiss(), screen, .5f, 8, TvVolume);
+                tvLevel = PowerGrid.Powered ? 1 : 0;
+                tvStatic = AddInterference(tv.Source.transform, .5f, 10);
             }
             nextCall = Time.time + Random.Range(8f, 20f);
             Debug.Log($"AUDIO beds up in {SceneManager.GetActiveScene().name}: {beds.Count} loops, {forests.Count} forest points, "
-                      + $"generator {(generator != null ? "yes" : "no")}, radio {(radio != null ? "yes" : "no")}");
+                      + $"generator {(generator != null ? "yes" : "no")}, radio {(radio != null ? "yes" : "no")}, tv {(tv != null ? "yes" : "no")}");
+        }
+
+        // Interference layer on the radio or TV: silent until the anomaly brings it in (AnomalyMix.Levels.Interference).
+        AudioSource AddInterference(Transform parent, float min, float max)
+        {
+            var go = new GameObject("Interference");
+            go.transform.SetParent(parent, false);
+            var source = go.AddComponent<AudioSource>();
+            Configure(source, Synth.RadioStatic(), true, min, max, true);
+            source.volume = 0;
+            source.Play();
+            source.timeSamples = Random.Range(0, source.clip.samples);
+            return source;
         }
 
         Bed AddBed(string label, AudioClip clip, Vector3? at, float min, float max, float volume, bool outdoor = false, bool music = false)
@@ -172,6 +210,7 @@ namespace GameAudio
         {
             if (bed == generator && generatorLevel <= 0) return;
             if (bed == radio && radioLevel <= 0) return;
+            if (bed == tv && tvLevel <= 0) return;
             if (!bed.Source.isPlaying) bed.Source.Play();
         }
 
@@ -203,17 +242,23 @@ namespace GameAudio
 
             UpdateGenerator(dt);
             UpdateRadio(dt);
+            UpdateTv(dt);
             foreach (var bed in beds)
             {
-                if (bed == generator || bed == radio || !bed.Source) continue;
+                if (bed == generator || bed == radio || bed == tv || !bed.Source) continue;
                 ApplyVolume(bed, 1);
             }
 
             if (forests.Count > 0 && Time.time >= nextCall)
             {
                 nextCall = Time.time + Random.Range(18f, 50f);
-                var clip = Random.value < .65f ? Synth.Owl() : Synth.NightBird();
-                OneShot(clip, forests[Random.Range(0, forests.Count)] + Vector3.up * 4, 6, 90, .6f, "forest call");
+                float calls = AnomalyMix.Levels.Calls * AnomalyMix.Levels.Forest;
+                // Owls and night birds keep to dusk and night, and fall silent as the anomaly grows.
+                if (calls > .05f)
+                {
+                    var clip = Random.value < .65f ? Synth.Owl() : Synth.NightBird();
+                    OneShot(clip, forests[Random.Range(0, forests.Count)] + Vector3.up * 4, 6, 90, .6f * Mathf.Min(1, calls), "forest call");
+                }
             }
         }
 
@@ -221,8 +266,59 @@ namespace GameAudio
         {
             float category = bed.Music ? AudioSettingsStore.Music : AudioSettingsStore.Sfx;
             float duck = bed.Outdoor ? Mathf.Lerp(1, IndoorDuck, indoor) : 1;
-            bed.Source.volume = bed.Volume * category * duck * level;
+            bed.Source.volume = bed.Volume * category * duck * level * KindLevel(bed.Kind);
             if (bed.Filter) bed.Filter.cutoffFrequency = Mathf.Lerp(OpenCutoff, IndoorCutoff, indoor * indoor);
+        }
+
+        // Time of day and anomaly (AnomalyAudio publishes them): the forest goes quiet down to ~30 % as the anomaly grows.
+        static float KindLevel(Kind kind) => kind switch
+        {
+            Kind.Wind => AnomalyMix.Levels.Wind * AnomalyMix.Levels.Forest,
+            Kind.Crickets => AnomalyMix.Levels.Crickets * AnomalyMix.Levels.Forest,
+            Kind.Birds => AnomalyMix.Levels.Birds * AnomalyMix.Levels.Forest,
+            _ => 1,
+        };
+
+        // Interference on a powered set: the station drops out in bursts and wavers in pitch, static fills the gaps.
+        float Dropout(float seed)
+        {
+            float i = AnomalyMix.Levels.Interference;
+            if (i <= 0) return 1;
+            float n = Mathf.PerlinNoise(Time.time * 2.3f, seed);
+            return 1 - i * .85f * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(.4f, .7f, n));
+        }
+
+        float Waver(float seed)
+        {
+            float i = AnomalyMix.Levels.Interference;
+            return 1 + i * .035f * (Mathf.PerlinNoise(Time.time * 1.1f, seed + 7) - .5f) * 2;
+        }
+
+        void SetStatic(AudioSource source, float volume, float level, float dropout, bool music)
+        {
+            if (!source) return;
+            float category = music ? AudioSettingsStore.Music : AudioSettingsStore.Sfx;
+            float i = AnomalyMix.Levels.Interference;
+            // The static is loudest where the station has dropped out.
+            source.volume = volume * category * level * i * Mathf.Lerp(.45f, 1, 1 - dropout);
+        }
+
+        // The TV hums and hisses quietly while the house has power.
+        void UpdateTv(float dt)
+        {
+            if (tv == null || !tv.Source) return;
+            tvLevel = Mathf.MoveTowards(tvLevel, PowerGrid.Powered ? 1 : 0, dt / .3f);
+            var s = tv.Source;
+            if (tvLevel <= 0)
+            {
+                if (s.isPlaying) s.Pause();
+                SetStatic(tvStatic, TvStaticVolume, 0, 1, false);
+                return;
+            }
+            if (!s.isPlaying) s.Play();
+            float drop = Dropout(31);
+            ApplyVolume(tv, tvLevel * Mathf.Lerp(1, 1.8f, AnomalyMix.Levels.Interference) * drop);
+            SetStatic(tvStatic, TvStaticVolume, tvLevel, drop, false);
         }
 
         // Runs while the house has power: spins up over 2.5 s, winds down over 1.8 s.
@@ -253,12 +349,15 @@ namespace GameAudio
             if (radioLevel <= 0)
             {
                 if (s.isPlaying) s.Pause();
+                SetStatic(radioStatic, RadioStaticVolume, 0, 1, true);
                 return;
             }
             if (!s.isPlaying) s.Play();
             float dying = !on || radioLevel < before ? Mathf.Lerp(.25f, 1, radioLevel) : 1;
-            s.pitch = radioSlow * dying;
-            ApplyVolume(radio, radioLevel);
+            s.pitch = radioSlow * dying * Waver(3);
+            float drop = Dropout(3);
+            ApplyVolume(radio, radioLevel * drop);
+            SetStatic(radioStatic, RadioStaticVolume, radioLevel, drop, true);
         }
 
         void OnPowerChanged()

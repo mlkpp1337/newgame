@@ -583,6 +583,160 @@ namespace GameAudio
 
         // ---------- building blocks ----------
 
+        // ---------- anomaly and time of day ----------
+
+        // Low drone that beats: pairs of close sines (55/57 Hz, 2 Hz beat; 82.5/83.25 Hz, .75 Hz beat) over a sub and a
+        // dark rumble, softly saturated so small speakers still hear its harmonics. Every frequency fits the 4 s loop.
+        public static AudioClip AnomalyDrone() => Cached("AnomalyDrone", () =>
+        {
+            const float L = 4;
+            var r = new Random(301);
+            int n = Samples(L);
+            var rumble = Noise(n, r);
+            LowpassLoop(rumble, 90);
+            LowpassLoop(rumble, 90);
+            float rumbleGain = 1 / Mathf.Max(1e-4f, Peak(rumble));
+            var b = new float[n];
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                float v = .55f * (Mathf.Sin(Tau * 55 * t) + Mathf.Sin(Tau * 57 * t))
+                          + .3f * (Mathf.Sin(Tau * 82.5f * t + 1) + Mathf.Sin(Tau * 83.25f * t + 2))
+                          + .35f * Mathf.Sin(Tau * 27.5f * t)
+                          + .25f * rumble[i] * rumbleGain;
+                b[i] = (float)Math.Tanh(1.6f * v);
+            }
+            return Loop("AnomalyDrone", b, .8f);
+        });
+
+        // Daytime songbirds: rising chirps, a two-note whistle and a trill, scattered over a 12 s loop.
+        public static AudioClip Birds() => Cached("Birds", () =>
+        {
+            const float L = 12;
+            var r = new Random(313);
+            var b = Buffer(L);
+            for (int k = 0; k < 9; k++)
+            {
+                float at = (float)r.NextDouble() * L;
+                switch (k % 3)
+                {
+                    case 0:
+                        int chirps = 3 + r.Next(4);
+                        for (int c = 0; c < chirps; c++) Sweep(b, at + c * .11f, .06f, 3200 + 300 * c, 4600 + 200 * c, .7f, true);
+                        break;
+                    case 1:
+                        Sweep(b, at, .22f, 2900, 2850, .6f, true);
+                        Sweep(b, at + .3f, .3f, 2250, 2200, .6f, true);
+                        break;
+                    default:
+                        for (int c = 0; c < 14; c++) Sweep(b, at + c * .04f, .03f, 4300, 3900, .45f, true);
+                        break;
+                }
+            }
+            return Loop("Birds", b, .6f);
+        });
+
+        // Radio interference: hiss swelling and fading with crackles and pops (3 s loop).
+        public static AudioClip RadioStatic() => Cached("RadioStatic", () =>
+        {
+            const float L = 3;
+            var r = new Random(331);
+            int n = Samples(L);
+            var b = Noise(n, r);
+            HighpassLoop(b, 900);
+            LowpassLoop(b, 5000);
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                b[i] *= .35f + .3f * Mathf.Sin(Tau * 2 * t / L) * Mathf.Sin(Tau * 5 * t / L + 1);
+            }
+            for (int c = 0; c < 70; c++)
+            {
+                int at = r.Next(n);
+                float gain = (float)(.4 + r.NextDouble() * 1.4) * (r.Next(2) == 0 ? 1 : -1);
+                int len = 20 + r.Next(160);
+                for (int k = 0; k < len; k++) Put(b, at + k, gain * Mathf.Exp(-k / (len * .25f)) * Noise(r), true);
+            }
+            return Loop("RadioStatic", b, .75f);
+        });
+
+        // Idle television: soft hiss with mains hum underneath (2 s loop, 50 Hz fits it).
+        public static AudioClip TvHiss() => Cached("TvHiss", () =>
+        {
+            const float L = 2;
+            var r = new Random(337);
+            int n = Samples(L);
+            var b = Noise(n, r);
+            HighpassLoop(b, 1500);
+            LowpassLoop(b, 7000);
+            for (int i = 0; i < n; i++)
+            {
+                float t = (float)i / Rate;
+                b[i] = .6f * b[i] + .12f * Mathf.Sin(Tau * 50 * t) + .05f * Mathf.Sin(Tau * 100 * t);
+            }
+            return Loop("TvHiss", b, .5f);
+        });
+
+        // An unintelligible whisper: breath noise through two moving formants, syllable by syllable, with sibilants.
+        public static AudioClip Whisper(int variant) => Cached("Whisper" + variant, () =>
+        {
+            var r = new Random(347 + variant * 13);
+            var vowels = new[] {(800f, 1200f), (500f, 1900f), (300f, 2300f), (500f, 900f), (350f, 800f)};
+            int syllables = 5 + r.Next(4);
+            var plan = new List<(float start, float dur, float f1, float f2, bool hiss)>();
+            float at = .05f;
+            for (int s = 0; s < syllables; s++)
+            {
+                bool hiss = r.NextDouble() < .35;
+                float dur = hiss ? .08f + (float)r.NextDouble() * .07f : .12f + (float)r.NextDouble() * .14f;
+                var (f1, f2) = vowels[r.Next(vowels.Length)];
+                plan.Add((at, dur, f1, f2, hiss));
+                at += dur + (float)r.NextDouble() * .05f;
+            }
+            var b = Buffer(at + .3f);
+            float lowA = 0, bandA = 0, lowB = 0, bandB = 0, hp = 0;
+            float f1Now = plan[0].f1, f2Now = plan[0].f2;
+            int p = 0;
+            for (int i = 0; i < b.Length; i++)
+            {
+                float t = (float)i / Rate;
+                while (p < plan.Count - 1 && t > plan[p].start + plan[p].dur) p++;
+                var (start, dur, f1, f2, hiss) = plan[p];
+                float local = (t - start) / dur;
+                float env = local < 0 || local > 1 ? 0 : Mathf.Sin(Mathf.PI * Mathf.Clamp01(local));
+                f1Now += (f1 - f1Now) * .002f;
+                f2Now += (f2 - f2Now) * .002f;
+                float x = Noise(r);
+                // Two state-variable band-passes (Q ~ 8) make the vowel; a high-pass of the same breath makes "s"/"sh".
+                float ka = 2 * Mathf.Sin(Mathf.PI * f1Now / Rate), kb = 2 * Mathf.Sin(Mathf.PI * f2Now / Rate);
+                float highA = x - lowA - .125f * bandA; bandA += ka * highA; lowA += ka * bandA;
+                float highB = x - lowB - .125f * bandB; bandB += kb * highB; lowB += kb * bandB;
+                hp += Coef(3500) * (x - hp);
+                float voice = hiss ? (x - hp) * .9f : bandA * .12f + bandB * .08f;
+                b[i] = voice * env;
+            }
+            return Clip("Whisper" + variant, b, .7f);
+        });
+
+        static void Sweep(float[] b, float start, float dur, float from, float to, float gain, bool wrap)
+        {
+            int s = (int)(start * Rate), len = (int)(dur * Rate);
+            float phase = 0;
+            for (int k = 0; k < len; k++)
+            {
+                float u = (float)k / len;
+                phase += Tau * Mathf.Lerp(from, to, u) / Rate;
+                Put(b, s + k, Mathf.Sin(Mathf.PI * u) * Mathf.Sin(phase) * gain, wrap);
+            }
+        }
+
+        static float Peak(float[] b)
+        {
+            float max = 0;
+            foreach (float v in b) max = Mathf.Max(max, Mathf.Abs(v));
+            return max;
+        }
+
         static AudioClip Cached(string name, Func<AudioClip> make)
         {
             if (cache.TryGetValue(name, out var clip) && clip) return clip;
