@@ -436,6 +436,151 @@ namespace GameAudio
             return Clip("CarArrive", b, .85f);
         });
 
+        // ---------- footsteps ----------
+
+        public const int FootstepVariants = 4;
+
+        // One footfall (heel then toe) on `surface`; variants differ in seed and a little in timing and tone.
+        public static AudioClip Footstep(Surface surface, int variant) => Cached($"Step{surface}{variant}", () =>
+        {
+            var r = new Random(1000 + (int)surface * 37 + variant * 7);
+            var b = Buffer(.42f);
+            float roll = .035f + .03f * (float)r.NextDouble();
+            float tone = .92f + .16f * (float)r.NextDouble();
+            float peak = .8f;
+            switch (surface)
+            {
+                case Surface.Wood:
+                    // Hollow board: low knock, a ringing board mode and a little creak now and then.
+                    StepThud(b, 0, .9f, 105 * tone, .045f, r);
+                    Resonance(b, 0, .5f, 240 * tone, .05f);
+                    Resonance(b, 0, .25f, 520 * tone, .03f);
+                    StepThud(b, roll, .5f, 140 * tone, .03f, r);
+                    Scuff(b, roll, .2f, 2200, .03f, r);
+                    if (variant % 2 == 1) Creak(b, .05f, .18f, 430 * tone, r);
+                    peak = .8f;
+                    break;
+                case Surface.Stone:
+                    // Hard heel click, short and bright, then a gritty scuff.
+                    Grains(b, 0, .004f, 1, 3500 * tone, 2.5f, 1, r);
+                    StepThud(b, 0, .35f, 160 * tone, .018f, r);
+                    Grains(b, roll, .004f, 1, 3000 * tone, 2.5f, .6f, r);
+                    Scuff(b, roll, .35f, 4200, .06f, r);
+                    peak = .7f;
+                    break;
+                case Surface.Gravel:
+                    // Many small stones crunching under the sole.
+                    StepThud(b, 0, .4f, 90 * tone, .03f, r);
+                    Grains(b, 0, .11f, 55, 2800 * tone, 1.6f, .9f, r);
+                    Grains(b, roll, .13f, 45, 3600 * tone, 1.6f, .7f, r);
+                    peak = .75f;
+                    break;
+                case Surface.Metal:
+                    // Van floor or sheet: dull clang with inharmonic partials.
+                    StepThud(b, 0, .6f, 120 * tone, .03f, r);
+                    foreach (var (f, g, d) in new[] {(410f, .5f, .16f), (1090f, .35f, .1f), (2310f, .2f, .07f), (3770f, .1f, .04f)})
+                        Resonance(b, 0, g, f * tone, d);
+                    Resonance(b, roll, .3f, 1090 * tone, .06f);
+                    peak = .7f;
+                    break;
+                case Surface.Grass:
+                    // Soft thud and a swish of blades.
+                    StepThud(b, 0, .45f, 80 * tone, .03f, r);
+                    Swish(b, 0, .16f, 2600 * tone, 1.2f, .9f, r);
+                    Grains(b, .02f, .12f, 14, 4200, 2, .25f, r);
+                    peak = .5f;
+                    break;
+                case Surface.Litter:
+                    // Pine needles and dry leaves: crackle over a soft thud.
+                    StepThud(b, 0, .4f, 85 * tone, .03f, r);
+                    Grains(b, 0, .16f, 34, 3200 * tone, 1.3f, .85f, r);
+                    Swish(b, roll, .12f, 1900 * tone, 1.5f, .35f, r);
+                    peak = .55f;
+                    break;
+                case Surface.Dirt:
+                    // Packed earth: dull, muffled, a little grit.
+                    StepThud(b, 0, .9f, 75 * tone, .04f, r);
+                    Swish(b, 0, .08f, 700 * tone, 1, .5f, r);
+                    StepThud(b, roll, .45f, 95 * tone, .03f, r);
+                    Grains(b, roll, .06f, 8, 2400, 2, .2f, r);
+                    peak = .6f;
+                    break;
+            }
+            var hp = new Biquad(); hp.SetHighpass(45, .7f);
+            for (int i = 0; i < b.Length; i++) b[i] = hp.Process(b[i]) * Mathf.Clamp01((b.Length - i) / (.03f * Rate));
+            return Clip($"Step{surface}{variant}", b, peak);
+        });
+
+        // Low body of a footfall: pitch drops as the sole settles, plus a short click of contact.
+        static void StepThud(float[] b, float at, float gain, float freq, float decay, Random r)
+        {
+            int s = (int)(at * Rate), len = (int)(decay * 7 * Rate);
+            float phase = 0, click = 0;
+            for (int k = 0; k < len; k++)
+            {
+                float t = (float)k / Rate;
+                phase += Tau * freq * Mathf.Lerp(1.4f, 1, Mathf.Clamp01(t / .02f)) / Rate;
+                click += Coef(1800) * (Noise(r) - click);
+                float v = Mathf.Sin(phase) * Mathf.Exp(-t / decay) + click * .6f * Mathf.Exp(-t / .003f);
+                Put(b, s + k, v * gain * Mathf.Clamp01(t / .0015f), false);
+            }
+        }
+
+        static void Resonance(float[] b, float at, float gain, float freq, float decay)
+        {
+            int s = (int)(at * Rate), len = (int)(decay * 6 * Rate);
+            for (int k = 0; k < len; k++)
+            {
+                float t = (float)k / Rate;
+                Put(b, s + k, gain * Mathf.Sin(Tau * freq * t) * Mathf.Exp(-t / decay) * Mathf.Clamp01(t / .001f), false);
+            }
+        }
+
+        // `count` tiny impacts spread over `span` seconds (stones, needles), each a band-passed noise flick.
+        static void Grains(float[] b, float at, float span, int count, float freq, float q, float gain, Random r)
+        {
+            var f = new Biquad();
+            f.SetBandpass(freq, q);
+            var burst = new float[b.Length];
+            for (int c = 0; c < count; c++)
+            {
+                // Denser at the start of the contact.
+                float u = (float)r.NextDouble();
+                int s = (int)((at + span * u * u) * Rate), len = (int)(.004f * Rate);
+                float amp = gain * (.3f + .7f * (float)r.NextDouble());
+                for (int k = 0; k < len; k++)
+                    if (s + k < burst.Length) burst[s + k] += Noise(r) * amp * Mathf.Exp(-(float)k / Rate / .0012f);
+            }
+            for (int i = 0; i < b.Length; i++) b[i] += f.Process(burst[i]) * 3;
+        }
+
+        // Band-passed noise with a rounded envelope: a sole brushing grass or soil.
+        static void Swish(float[] b, float at, float dur, float freq, float q, float gain, Random r)
+        {
+            var f = new Biquad();
+            f.SetBandpass(freq, q);
+            int s = (int)(at * Rate), len = (int)(dur * Rate);
+            for (int k = 0; k < len; k++)
+            {
+                float t = (float)k / Rate;
+                float env = Mathf.Sin(Mathf.PI * Mathf.Pow(t / dur, .6f));
+                Put(b, s + k, f.Process(Noise(r)) * env * gain * 2, false);
+            }
+        }
+
+        static void Scuff(float[] b, float at, float gain, float freq, float dur, Random r) => Swish(b, at, dur, freq, 2, gain, r);
+
+        // A board flexing: a few fast stick-slip ticks around a pitch.
+        static void Creak(float[] b, float at, float gain, float freq, Random r)
+        {
+            float t = at;
+            for (int k = 0; k < 9; k++)
+            {
+                Resonance(b, t, gain * (1 - k / 10f), freq * (1 + .05f * Noise(r)), .006f);
+                t += .012f + .006f * (float)r.NextDouble();
+            }
+        }
+
         // ---------- building blocks ----------
 
         static AudioClip Cached(string name, Func<AudioClip> make)
