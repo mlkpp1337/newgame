@@ -16,7 +16,7 @@ namespace GameAudio
             public float WrongEvery;    // mean seconds between "wrong" sounds behind the listener, +inf = none
         }
 
-        public const float ForestFloor = .3f, DroneMax = .55f, WrongFrom = .2f, WrongSlowest = 60, WrongFastest = 12;
+        public const float ForestFloor = .3f, DroneMax = .3f, WrongFrom = .2f, WrongSlowest = 60, WrongFastest = 12;
 
         // Published for AudioRig (AnomalyAudio writes them; their defaults are the plain dusk mix without anomaly).
         public static class Levels
