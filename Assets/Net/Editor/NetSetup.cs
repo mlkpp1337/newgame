@@ -56,7 +56,7 @@ namespace Net
             return obj;
         }
 
-        static GameObject CreatePlayerPrefab()
+        public static GameObject CreatePlayerPrefab()
         {
             var root = new GameObject("NetPlayer");
             var body = root.AddComponent<CharacterController>();
@@ -115,7 +115,7 @@ namespace Net
             ("Can", FridgeAt + new Vector3(0, 1.08f, -.1f), 0), ("Sandwich", FridgeAt + new Vector3(0, .55f, 0), 0),
         };
 
-        static NetDoor CreateDoor(string name, Transform parent, Vector3 hingeAt, float yaw, Vector3 leafSize, int leafSide,
+        public static NetDoor CreateDoor(string name, Transform parent, Vector3 hingeAt, float yaw, Vector3 leafSize, int leafSide,
             Material material, string label, float openAngle, int oneWay, bool locked)
         {
             var root = new GameObject(name);
@@ -140,6 +140,62 @@ namespace Net
             door.oneWay = oneWay;
             door.startLocked = locked;
             return door;
+        }
+
+        // Hollow fridge: shell, two shelves, interior light, one-way door hinged on its right edge; the door side faces local +Z.
+        public static NetDoor CreateFridge(Transform parent, Vector3 at, float yaw)
+        {
+            var white = Paint("Enamel", "E4E6E2");
+            var fridge = new GameObject("Fridge").transform;
+            fridge.SetParent(parent, false);
+            fridge.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
+            Block("Back", fridge, new Vector3(0, .9f, -.33f), new Vector3(.7f, 1.8f, .04f), white);
+            Block("Side", fridge, new Vector3(-.33f, .9f, 0), new Vector3(.04f, 1.8f, .7f), white);
+            Block("Side", fridge, new Vector3(.33f, .9f, 0), new Vector3(.04f, 1.8f, .7f), white);
+            Block("Top", fridge, new Vector3(0, 1.78f, 0), new Vector3(.7f, .04f, .7f), white);
+            Block("Bottom", fridge, new Vector3(0, .03f, 0), new Vector3(.7f, .06f, .7f), white);
+            Block("Shelf", fridge, new Vector3(0, .5f, -.02f), new Vector3(.62f, .02f, .62f), Paint("Glass", "4E7A55"));
+            Block("Shelf", fridge, new Vector3(0, 1f, -.02f), new Vector3(.62f, .02f, .62f), Paint("Glass", "4E7A55"));
+            var inside = new GameObject("FridgeLight").AddComponent<Light>();
+            inside.transform.SetParent(fridge, false);
+            inside.transform.localPosition = new Vector3(0, 1.55f, 0);
+            inside.type = LightType.Point;
+            inside.range = 1.8f;
+            inside.intensity = 1.6f;
+            inside.color = new Color(.85f, .93f, 1f);
+            inside.enabled = false;
+            var door = CreateDoor("FridgeDoor", fridge, new Vector3(.35f, .01f, .375f), 0, new Vector3(.7f, 1.78f, .05f), -1, white,
+                "холодильник", 110, 1, false);
+            door.openLight = inside;
+            return door;
+        }
+
+        // Can and sandwich on the fridge shelves, offsets in the fridge's own frame.
+        public static readonly (string prop, Vector3 local)[] FridgeFood = {("Can", new(-.1f, 1.08f, 0)), ("Sandwich", new(0, .55f, 0))};
+
+        // NetworkManager with Tugboat, player spawner and session menu.
+        public static NetSession CreateNetwork(GameObject playerPrefab, IEnumerable<(Vector3 at, float yaw)> spawnPoints, Camera lobby, bool builtInMenu)
+        {
+            var spawns = new List<Transform>();
+            int i = 0;
+            foreach (var (at, yaw) in spawnPoints)
+            {
+                var point = new GameObject("Spawn " + ++i).transform;
+                point.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
+                spawns.Add(point);
+            }
+            var net = new GameObject("NetworkManager");
+            var manager = net.AddComponent<NetworkManager>();
+            manager.SpawnablePrefabs = AssetDatabase.LoadAssetAtPath<DefaultPrefabObjects>("Assets/DefaultPrefabObjects.asset");
+            net.AddComponent<TransportManager>().Transport = net.AddComponent<Tugboat>();
+            var spawner = net.AddComponent<PlayerSpawner>();
+            spawner.SetPlayerPrefab(playerPrefab.GetComponent<NetworkObject>());
+            spawner.Spawns = spawns.ToArray();
+            var session = net.AddComponent<NetSession>();
+            session.manager = manager;
+            session.lobbyCamera = lobby;
+            session.builtInMenu = builtInMenu;
+            return session;
         }
 
         static GameObject CreatePropPrefab(PropSpec spec, Material material)
@@ -187,7 +243,7 @@ namespace Net
         }
 
         // FishNet's own full rebuild of DefaultPrefabObjects (same as its Rebuild Default Prefabs menu).
-        static void RebuildPrefabCollection()
+        public static void RebuildPrefabCollection()
         {
             var generator = typeof(NetworkObject).Assembly.GetType("FishNet.Editing.PrefabCollectionGenerator.Generator");
             var method = generator?.GetMethod("GenerateFull", BindingFlags.Public | BindingFlags.Static);
@@ -202,7 +258,7 @@ namespace Net
             AssetDatabase.DeleteAsset("Assets/Net/Props");
         }
 
-        static void AssignSceneIds(Scene scene)
+        public static void AssignSceneIds(Scene scene)
         {
             var method = typeof(NetworkObject).GetMethod("CreateSceneId", BindingFlags.NonPublic | BindingFlags.Static, null,
                 new[] {typeof(Scene), typeof(bool), typeof(int).MakeByRefType()}, null);
@@ -292,28 +348,7 @@ namespace Net
             CreateDoor("Door", doors, new Vector3(9.51f, 0, 12), 0, new Vector3(.97f, 2.04f, .05f), 1, doorPaint, "дверь", 100, 0, false);
             CreateDoor("LockedDoor", doors, new Vector3(13.51f, 0, 12), 0, new Vector3(.97f, 2.04f, .05f), 1, doorPaint, "дверь", 100, 0, true);
 
-            // Hollow fridge facing -X: shell, two shelves, interior light, one-way door hinged on its right edge.
-            var white = Paint("Enamel", "E4E6E2");
-            var fridge = new GameObject("Fridge").transform;
-            fridge.SetPositionAndRotation(FridgeAt, Quaternion.Euler(0, FridgeYaw, 0));
-            Block("Back", fridge, new Vector3(0, .9f, -.33f), new Vector3(.7f, 1.8f, .04f), white);
-            Block("Side", fridge, new Vector3(-.33f, .9f, 0), new Vector3(.04f, 1.8f, .7f), white);
-            Block("Side", fridge, new Vector3(.33f, .9f, 0), new Vector3(.04f, 1.8f, .7f), white);
-            Block("Top", fridge, new Vector3(0, 1.78f, 0), new Vector3(.7f, .04f, .7f), white);
-            Block("Bottom", fridge, new Vector3(0, .03f, 0), new Vector3(.7f, .06f, .7f), white);
-            Block("Shelf", fridge, new Vector3(0, .5f, -.02f), new Vector3(.62f, .02f, .62f), Paint("Glass", "4E7A55"));
-            Block("Shelf", fridge, new Vector3(0, 1f, -.02f), new Vector3(.62f, .02f, .62f), Paint("Glass", "4E7A55"));
-            var inside = new GameObject("FridgeLight").AddComponent<Light>();
-            inside.transform.SetParent(fridge, false);
-            inside.transform.localPosition = new Vector3(0, 1.55f, 0);
-            inside.type = LightType.Point;
-            inside.range = 1.8f;
-            inside.intensity = 1.6f;
-            inside.color = new Color(.85f, .93f, 1f);
-            inside.enabled = false;
-            var fridgeDoor = CreateDoor("FridgeDoor", fridge, new Vector3(.35f, .01f, .375f), 0, new Vector3(.7f, 1.78f, .05f), -1, white,
-                "холодильник", 110, 1, false);
-            fridgeDoor.openLight = inside;
+            CreateFridge(null, FridgeAt, FridgeYaw);
             var paints = new Dictionary<string, Material>
             {
                 ["Pillow"] = Paint("Pillow", "B9C4D8"), ["Glass"] = Paint("Glass", "4E7A55"), ["Wood"] = wood,
@@ -328,26 +363,10 @@ namespace Net
                 instance.transform.SetPositionAndRotation(at, Quaternion.Euler(0, yaw, 0));
             }
 
-            Prologue.PrologueSetup.Build(propPrefabs["Suitcase"].GetComponent<NetworkObject>(), paints["Dark"], Paint("IndicatorLit", "FF6A3D", true), control.darkMaterial);
+            Prologue.PrologueSetup.Build(Prologue.PrologueSite.TestScene(null), propPrefabs["Suitcase"].GetComponent<NetworkObject>(), paints["Dark"],
+                Paint("IndicatorLit", "FF6A3D", true), control.darkMaterial);
 
-            var spawns = new List<Transform>();
-            for (int i = 0; i < SpawnPoints.Length; i++)
-            {
-                var point = new GameObject("Spawn " + (i + 1)).transform;
-                point.position = SpawnPoints[i];
-                spawns.Add(point);
-            }
-
-            var net = new GameObject("NetworkManager");
-            var manager = net.AddComponent<NetworkManager>();
-            manager.SpawnablePrefabs = AssetDatabase.LoadAssetAtPath<DefaultPrefabObjects>("Assets/DefaultPrefabObjects.asset");
-            net.AddComponent<TransportManager>().Transport = net.AddComponent<Tugboat>();
-            var spawner = net.AddComponent<PlayerSpawner>();
-            spawner.SetPlayerPrefab(prefab.GetComponent<NetworkObject>());
-            spawner.Spawns = spawns.ToArray();
-            var session = net.AddComponent<NetSession>();
-            session.manager = manager;
-            session.lobbyCamera = lobby;
+            CreateNetwork(prefab, SpawnPoints.Select(p => (p, 0f)), lobby, true);
 
             RebuildPrefabCollection();
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -422,6 +441,7 @@ namespace Net
             try
             {
                 Create();
+                Homestead.HomesteadBuilder.Create();
                 var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
                 {
                     scenes = new[] {ScenePath},
@@ -430,8 +450,18 @@ namespace Net
                     options = BuildOptions.None
                 });
                 Debug.Log($"NET BUILD {report.summary.result} errors {report.summary.totalErrors} size {report.summary.totalSize}");
+                // A BuildReport is destroyed by the next BuildPlayer call: keep the result, not the report.
+                var netResult = report.summary.result;
+                var game = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = new[] {Homestead.HomesteadBuilder.ScenePath},
+                    locationPathName = Homestead.HomesteadBuilder.BuildPath,
+                    target = BuildTarget.StandaloneWindows64,
+                    options = BuildOptions.None
+                });
+                Debug.Log($"GAME BUILD {game.summary.result} errors {game.summary.totalErrors} size {game.summary.totalSize}");
                 Debug.Log($"NET LOGGED ERRORS {logged}");
-                if (report.summary.result == BuildResult.Succeeded && logged == 0) code = 0;
+                if (netResult == BuildResult.Succeeded && game.summary.result == BuildResult.Succeeded && logged == 0) code = 0;
             }
             catch (System.Exception e) {Debug.LogException(e);}
             EditorApplication.Exit(code);

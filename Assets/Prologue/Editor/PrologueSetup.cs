@@ -6,10 +6,30 @@ using UnityEngine;
 
 namespace Prologue
 {
-    // Adds the prologue layer to the network test scene: director, zones and marks, house mains, yard generator.
+    // Where the prologue happens in one scene: marks, zones, mains and generator placement.
+    public sealed class PrologueSite
+    {
+        public Vector3 houseCenter, strangerStop, frontDoor, suitcaseDrop, creatureSpawn, rescueAt, generatorAt;
+        public float rescueYaw, generatorYaw, leashRadius;
+        public Vector3[] returnAt;
+        public (Vector3 center, Vector3 size) house, front, escape;
+        public Light[] lights;
+        public GameObject[] poweredOnly = {}, unpoweredOnly = {};
+
+        // The grey network test scene (TestLayout): house south of the doorway wall, yard north of it.
+        public static PrologueSite TestScene(Transform lightParent) => new()
+        {
+            houseCenter = TestLayout.HouseCenter, strangerStop = new(11.5f, 0, 18), frontDoor = new(10, 0, 12.6f),
+            suitcaseDrop = TestLayout.SuitcaseDrop, creatureSpawn = new(-15, 0, 18), rescueAt = TestLayout.RescueAt, rescueYaw = 180,
+            generatorAt = TestLayout.GeneratorAt, returnAt = TestLayout.ReturnAt, leashRadius = TestLayout.LeashRadius,
+            house = (new(0, 2, -4), new(40, 4, 32)), front = (new(11.5f, 1.5f, 14.5f), new(7, 4, 5)), escape = (new(17.5f, 1.5f, 17.5f), new(5, 4, 5)),
+            lights = new[] {PrologueSetup.Ceiling("HouseLight", lightParent, new Vector3(0, 2.8f, -4)), PrologueSetup.Ceiling("HouseLight", lightParent, new Vector3(8, 2.8f, 4))},
+        };
+    }
+
+    // Adds the prologue layer to a scene: director, zones and marks, house mains, yard generator.
     public static class PrologueSetup
     {
-
         static Transform Mark(string name, Transform parent, Vector3 at, float yaw = 0)
         {
             var t = new GameObject(name).transform;
@@ -18,14 +38,14 @@ namespace Prologue
             return t;
         }
 
-        static PrologueZone Zone(string name, Transform parent, Vector3 center, Vector3 size)
+        static PrologueZone Zone(string name, Transform parent, (Vector3 center, Vector3 size) box)
         {
-            var zone = Mark(name, parent, center).gameObject.AddComponent<PrologueZone>();
-            zone.size = size;
+            var zone = Mark(name, parent, box.center).gameObject.AddComponent<PrologueZone>();
+            zone.size = box.size;
             return zone;
         }
 
-        static Light Ceiling(string name, Transform parent, Vector3 at)
+        public static Light Ceiling(string name, Transform parent, Vector3 at)
         {
             var l = new GameObject(name).AddComponent<Light>();
             l.transform.SetParent(parent, false);
@@ -37,7 +57,7 @@ namespace Prologue
             return l;
         }
 
-        public static void Build(NetworkObject suitcasePrefab, Material body, Material lit, Material dark)
+        public static PrologueDirector Build(PrologueSite site, NetworkObject suitcasePrefab, Material body, Material lit, Material dark)
         {
             var root = new GameObject("Prologue").transform;
 
@@ -45,11 +65,14 @@ namespace Prologue
             grid.transform.SetParent(root, false);
             grid.AddComponent<NetworkObject>();
             var mains = grid.AddComponent<PowerGrid>();
-            mains.lights = new[] {Ceiling("HouseLight", grid.transform, new Vector3(0, 2.8f, -4)), Ceiling("HouseLight", grid.transform, new Vector3(8, 2.8f, 4))};
+            mains.lights = site.lights;
+            mains.poweredOnly = site.poweredOnly;
+            mains.unpoweredOnly = site.unpoweredOnly;
+            foreach (var l in site.lights.Where(l => !l.transform.parent)) l.transform.SetParent(grid.transform, true);
 
             var gen = new GameObject("Generator");
             gen.transform.SetParent(root, false);
-            gen.transform.position = TestLayout.GeneratorAt;
+            gen.transform.SetPositionAndRotation(site.generatorAt, Quaternion.Euler(0, site.generatorYaw, 0));
             gen.AddComponent<NetworkObject>();
             var generator = gen.AddComponent<NetGenerator>();
             NetSetup.Block("Body", gen.transform, new Vector3(0, .4f, 0), new Vector3(1, .8f, .6f), body);
@@ -72,19 +95,20 @@ namespace Prologue
             var d = obj.AddComponent<PrologueDirector>();
             var marks = new GameObject("Marks").transform;
             marks.SetParent(root, false);
-            d.houseCenter = Mark("HouseCenter", marks, TestLayout.HouseCenter);
-            d.strangerStop = Mark("StrangerStop", marks, new Vector3(11.5f, 0, 18));
-            d.frontDoor = Mark("FrontDoor", marks, new Vector3(10, 0, 12.6f));
-            d.suitcaseDrop = Mark("SuitcaseDrop", marks, TestLayout.SuitcaseDrop);
-            d.creatureSpawn = Mark("CreatureSpawn", marks, new Vector3(-15, 0, 18));
-            d.rescuePoint = Mark("RescuePoint", marks, TestLayout.RescueAt, 180);
-            d.returnPoints = TestLayout.ReturnAt.Select((p, i) => Mark("ReturnPoint " + (i + 1), marks, p)).ToArray();
-            d.house = Zone("HouseZone", marks, new Vector3(0, 2, -4), new Vector3(40, 4, 32));
-            d.front = Zone("FrontZone", marks, new Vector3(11.5f, 1.5f, 14.5f), new Vector3(7, 4, 5));
-            d.escape = Zone("EscapeZone", marks, new Vector3(17.5f, 1.5f, 17.5f), new Vector3(5, 4, 5));
-            d.leashRadius = TestLayout.LeashRadius;
+            d.houseCenter = Mark("HouseCenter", marks, site.houseCenter);
+            d.strangerStop = Mark("StrangerStop", marks, site.strangerStop);
+            d.frontDoor = Mark("FrontDoor", marks, site.frontDoor);
+            d.suitcaseDrop = Mark("SuitcaseDrop", marks, site.suitcaseDrop);
+            d.creatureSpawn = Mark("CreatureSpawn", marks, site.creatureSpawn);
+            d.rescuePoint = Mark("RescuePoint", marks, site.rescueAt, site.rescueYaw);
+            d.returnPoints = site.returnAt.Select((p, i) => Mark("ReturnPoint " + (i + 1), marks, p)).ToArray();
+            d.house = Zone("HouseZone", marks, site.house);
+            d.front = Zone("FrontZone", marks, site.front);
+            d.escape = Zone("EscapeZone", marks, site.escape);
+            d.leashRadius = site.leashRadius;
             d.suitcasePrefab = suitcasePrefab;
             d.generator = generator;
+            return d;
         }
 
         public static void Verify(IEnumerable<NetworkObject> sceneObjects, IList<NetworkObject> registered, List<string> problems)
@@ -101,7 +125,8 @@ namespace Prologue
             if (d.house.Contains(d.suitcaseDrop.position) || !d.house.Contains(d.houseCenter.position)) problems.Add("suitcase drop must be outside the house zone");
             if (!d.escape.Contains(d.rescuePoint.position)) problems.Add("rescue point outside the escape zone");
             foreach (var p in d.returnPoints)
-                if (new Vector2(p.position.x - TestLayout.HouseCenter.x, p.position.z - TestLayout.HouseCenter.z).magnitude >= d.leashRadius) problems.Add(p.name + " outside the leash");
+                if (new Vector2(p.position.x - d.houseCenter.position.x, p.position.z - d.houseCenter.position.z).magnitude >= d.leashRadius)
+                    problems.Add(p.name + " outside the leash");
         }
     }
 }

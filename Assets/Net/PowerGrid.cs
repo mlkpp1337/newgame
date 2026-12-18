@@ -17,6 +17,10 @@ namespace Net
         public static event Action<bool> ServerChanged;
 
         public Light[] lights = Array.Empty<Light>();
+        [Tooltip("Active only while powered, e.g. glowing bulbs of a string light.")]
+        public GameObject[] poweredOnly = Array.Empty<GameObject>();
+        [Tooltip("Active only while the power is out, e.g. the same bulbs unlit.")]
+        public GameObject[] unpoweredOnly = Array.Empty<GameObject>();
 
         readonly SyncVar<bool> powered = new(true);
 
@@ -50,6 +54,10 @@ namespace Net
         {
             foreach (var l in lights)
                 if (l) l.enabled = Powered;
+            foreach (var g in poweredOnly)
+                if (g) g.SetActive(Powered);
+            foreach (var g in unpoweredOnly)
+                if (g) g.SetActive(!Powered);
             Changed?.Invoke();
         }
     }

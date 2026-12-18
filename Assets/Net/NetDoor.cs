@@ -20,6 +20,8 @@ namespace Net
         [Tooltip("0 swings away from whoever opens it; +1 or -1 always opens to that angle sign.")]
         public int oneWay;
         public bool startLocked;
+        [Tooltip("Off for yard gates: they stay shut when every house door bursts open.")]
+        public bool burstable = true;
         [Tooltip("Optional light that is on while the leaf is open, e.g. inside a fridge.")]
         public Light openLight;
 
@@ -102,10 +104,17 @@ namespace Net
         {
             foreach (var door in All)
             {
-                if (!door.IsServerInitialized) continue;
+                if (!door.IsServerInitialized || !door.burstable) continue;
                 door.locked.Value = false;
                 door.ServerSetOpen(true, null, SlamSpeed);
             }
+        }
+
+        // Gates (non-burstable doors) unlock; until the key and bolt cutters exist, the chase opens them.
+        public static void ServerUnlockGates()
+        {
+            foreach (var door in All)
+                if (door.IsServerInitialized && !door.burstable) door.locked.Value = false;
         }
 
         // Back to the scene's start: closed, original locks.
