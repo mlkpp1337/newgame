@@ -1,0 +1,26 @@
+MATCHED 1001
+Highway seed 8 | bypass -25.85 m
+SLIDERS PASS
+LOT Fuel (30.00, 0.00, 61.00) units 1
+LOT Village (32.00, 0.00, 98.00) units 3
+LOT Grid (30.00, 0.00, 137.00) units 1
+LOT Motel (-14.00, 0.00, 177.00) units 4
+LOT Station (-14.00, 0.00, 378.00) units 1
+HINGES PASS 14
+DRIVE PASS 0 at (0.00, 0.00, 394.04)
+DRIVE PASS 1 at (0.00, 0.00, 394.16)
+PUMPS PASS
+TRAVELLER PASS
+MATCHED 1001
+Highway seed 1436797758 | bypass -22.17 m
+SLIDERS PASS
+LOT Fuel (-32.00, 0.00, 63.00) units 1
+LOT Village (-36.00, 0.00, 101.00) units 3
+LOT Grid (31.00, 0.00, 138.00) units 1
+LOT Motel (-14.00, 0.00, 173.00) units 3
+LOT Station (14.00, 0.00, 377.00) units 1
+HINGES PASS 12
+DRIVE PASS 0 at (0.00, 0.00, 394.08)
+DRIVE PASS 1 at (0.00, 0.00, 394.06)
+PUMPS PASS
+TRAVELLER PASS

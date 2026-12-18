@@ -1,0 +1,10 @@
+MATCHED 1001
+Highway seed 8 | bypass -25.85 m
+RESTART before 12.95 coast 12.60 rolling 12.97 from stop 12.96 flat False
+SLIDERS PASS
+HINGES PASS 14
+DRIVE PASS 0 at (0.00, 0.00, 394.04)
+DRIVE PASS 1 at (0.00, 0.00, 394.16)
+PUMPS PASS
+GRIP PASS
+TRAVELLER PASS

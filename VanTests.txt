@@ -1,0 +1,16 @@
+before.log MATCHED 1001
+before.log RESTART before 12.95 coast 8.13 rolling 12.92 from stop 12.95 flat False
+before.log SLIDERS PASS
+before.log HINGES PASS 14
+before.log DRIVE PASS 0 at (0.00, 0.00, 394.04)
+before.log DRIVE PASS 1 at (0.00, 0.00, 394.16)
+before.log PUMPS PASS
+before.log TRAVELLER PASS
+after.log MATCHED 1001
+after.log RESTART before 12.95 coast 12.60 rolling 12.97 from stop 12.96 flat False
+after.log SLIDERS PASS
+after.log HINGES PASS 14
+after.log DRIVE PASS 0 at (0.00, 0.00, 394.04)
+after.log DRIVE PASS 1 at (0.00, 0.00, 394.16)
+after.log PUMPS PASS
+after.log TRAVELLER PASS

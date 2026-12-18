@@ -1,0 +1,58 @@
+# Unity generated
+/Library/
+/Temp/
+/Logs/
+/UserSettings/
+/obj/
+/Builds/
+/[Bb]uild/
+/[Mm]emoryCaptures/
+/[Rr]ecordings/
+/Assets/Plugins/Editor/JetBrains*
+/Assets/AssetStoreTools*
+/Assets/StreamingAssets/aa*
+sysinfo.txt
+crashlytics-build.properties
+*.apk
+*.aab
+*.unitypackage
+*.app
+
+# IDE and solution files Unity regenerates
+.vs/
+.vscode/
+.idea/
+.gradle/
+*.csproj
+*.unityproj
+*.sln
+*.suo
+*.tmp
+*.user
+*.userprefs
+*.pidb
+*.booproj
+*.svd
+*.pdb
+*.mdb
+*.opendb
+*.VC.db
+ExportedObj/
+.consulo/
+
+# Debug symbols and burst output
+*.pdb.meta
+*.mdb.meta
+*_BurstDebugInformation_DoNotShip/
+
+# Logs and local scratch
+*.log
+__pycache__/
+*.pyc
+/CabinTest~/
+/VanTest~/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
